@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Site Catholique</title>
+  <!-- Inclusion du CDN de Tailwind CSS pour un style rapide et moderne -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Styles personnalisés pour la police de caractères et le fond */
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    /* Styles pour la bulle modale */
+    .modal-overlay {
+      background-color: rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(5px);
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-indigo-100 to-sky-100 min-h-screen antialiased text-gray-800">
+
+  <!-- En-tête de la page avec la navigation -->
+  <header class="bg-indigo-700 sticky top-0 z-50 shadow-xl">
+    <div class="container mx-auto px-4 py-4 flex flex-col sm:flex-row justify-between items-center">
+      <div class="text-3xl font-extrabold text-white cursor-pointer mb-4 sm:mb-0" onclick="renderPage('home')">
+        Site Catholique
+      </div>
+      <nav class="flex flex-wrap justify-center sm:justify-end text-sm lg:text-base">
+        <!-- Boutons de navigation avec de meilleures couleurs et des effets de survol -->
+        <button id="nav-home" class="px-5 py-2 mx-1 font-medium text-white bg-indigo-500 rounded-full shadow-lg transition-all duration-300 transform hover:scale-105 hover:bg-indigo-600" onclick="renderPage('home')">
+          Accueil
+        </button>
+        <button id="nav-prayers" class="px-5 py-2 mx-1 font-medium text-white hover:text-white bg-indigo-500 rounded-full shadow-sm transition-all duration-300 transform hover:scale-105 hover:bg-indigo-600" onclick="renderPage('prayers')">
+          Prières
+        </button>
+        <button id="nav-rosary" class="px-5 py-2 mx-1 font-medium text-white hover:text-white bg-indigo-500 rounded-full shadow-sm transition-all duration-300 transform hover:scale-105 hover:bg-indigo-600" onclick="renderPage('rosary')">
+          Chapelet
+        </button>
+        <button id="nav-advice" class="px-5 py-2 mx-1 font-medium text-white hover:text-white bg-indigo-500 rounded-full shadow-sm transition-all duration-300 transform hover:scale-105 hover:bg-indigo-600" onclick="renderPage('advice')">
+          Conseils Spirituels
+        </button>
+        <button id="nav-mass" class="px-5 py-2 mx-1 font-medium text-white hover:text-white bg-indigo-500 rounded-full shadow-sm transition-all duration-300 transform hover:scale-105 hover:bg-indigo-600" onclick="renderPage('mass')">
+          Messe du Jour
+        </button>
+        <button id="nav-liturgy" class="px-5 py-2 mx-1 font-medium text-white hover:text-white bg-indigo-500 rounded-full shadow-sm transition-all duration-300 transform hover:scale-105 hover:bg-indigo-600" onclick="renderPage('liturgy')">
+          Liturgie des Heures
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Conteneur principal où le contenu de chaque page sera injecté -->
+  <main id="main-content" class="pb-8"></main>
+
+  <!-- Bulle modale pour les prières -->
+  <div id="prayer-modal" class="fixed inset-0 z-[100] flex items-center justify-center hidden">
+    <!-- Overlay semi-transparent -->
+    <div class="modal-overlay absolute inset-0"></div>
+    <!-- Conteneur de la bulle -->
+    <div class="relative bg-white rounded-3xl shadow-2xl p-8 max-w-2xl w-full mx-4 max-h-[80vh] overflow-y-auto transform scale-95 transition-all duration-300">
+      <button onclick="closePrayerModal()" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600 text-3xl font-bold">&times;</button>
+      <h2 id="modal-title" class="text-3xl font-bold text-indigo-700 mb-4"></h2>
+      <p id="modal-text" class="text-gray-600 whitespace-pre-wrap leading-relaxed"></p>
+    </div>
+  </div>
+
+  <script>
+    // Référence au conteneur principal de la page et aux boutons de navigation
+    const mainContent = document.getElementById('main-content');
+    const navButtons = document.querySelectorAll('nav button');
+    const prayerModal = document.getElementById('prayer-modal');
+    const modalTitle = document.getElementById('modal-title');
+    const modalText = document.getElementById('modal-text');
+
+    // Base de données des prières
+    const prayersData = [
+      { title: "Notre Père", text: "Notre Père, qui es aux cieux, que ton Nom soit sanctifié, que ton règne vienne, que ta volonté soit faite sur la terre comme au ciel. Donne-nous aujourd'hui notre pain de ce jour. Pardonne-nous nos offenses, comme nous pardonnons aussi à ceux qui nous ont offensés. Et ne nous laisse pas entrer en tentation, mais délivre-nous du Mal. Amen." },
+      { title: "Je vous salue Marie", text: "Je vous salue, Marie pleine de grâce ; le Seigneur est avec vous. Vous êtes bénie entre toutes les femmes et Jésus, le fruit de vos entrailles, est béni. Sainte Marie, Mère de Dieu, priez pour nous, pauvres pécheurs, maintenant et à l’heure de notre mort. Amen." },
+      { title: "Gloire au Père", text: "Gloire au Père, au Fils et au Saint-Esprit, comme il était au commencement, maintenant et toujours, dans les siècles des siècles. Amen." },
+      { title: "Credo (Symbole des Apôtres)", text: "Je crois en Dieu, le Père tout-puissant, créateur du ciel et de la terre. Et en Jésus-Christ, son Fils unique, notre Seigneur, qui a été conçu du Saint-Esprit, est né de la Vierge Marie, a souffert sous Ponce Pilate, a été crucifié, est mort, a été enseveli, est descendu aux enfers, le troisième jour est ressuscité des morts, est monté aux cieux, est assis à la droite de Dieu le Père tout-puissant, d’où il viendra juger les vivants et les morts. Je crois en l’Esprit Saint, à la sainte Église catholique, à la communion des saints, à la rémission des péchés, à la résurrection de la chair, à la vie éternelle. Amen." },
+      { title: "Angélus", text: "L’ange du Seigneur apporta l’annonce à Marie.\nEt elle a conçu du Saint-Esprit.\nJe vous salue Marie... \nVoici la servante du Seigneur.\nQu’il me soit fait selon ta parole.\nJe vous salue Marie... \nEt le Verbe s’est fait chair.\nEt il a habité parmi nous.\nJe vous salue Marie... \nPriez pour nous, sainte Mère de Dieu.\nAfin que nous soyons rendus dignes des promesses du Christ.\nPrions : Répands Seigneur ta grâce en nos cœurs..." },
+      { title: "Prière de Saint François d'Assise", text: "Seigneur, fais de moi un instrument de ta paix. Là où est la haine, que je mette l’amour. Là où est l’offense, que je mette le pardon. Là où est la discorde, que je mette l’union. Là où est l’erreur, que je mette la vérité. Là où est le doute, que je mette la foi. Là où est le désespoir, que je mette l’espérance. Là où sont les ténèbres, que je mette la lumière. Là où est la tristesse, que je mette la joie." },
+      { title: "Prière du matin", text: "Seigneur, en ce début de journée, je te confie ma vie et tout ce qu'elle contient. Bénis mes efforts, mes rencontres, et guide-moi sur le chemin de ta volonté. Amen." },
+      { title: "Prière pour la famille", text: "Seigneur, bénis notre famille. Fais grandir l'amour, la paix et la compréhension entre nous. Aide-nous à être un reflet de ton amour pour le monde. Amen." },
+      { title: "Prière à Saint Michel Archange", text: "Saint Michel Archange, défendez-nous dans le combat ; soyez notre protecteur contre la méchanceté et les embûches du diable. Que Dieu lui commande, nous vous en supplions ; et vous, prince de la milice céleste, par le pouvoir divin qui vous a été confié, précipitez au fond de l’enfer Satan et les autres esprits mauvais qui parcourent le monde pour la perte des âmes. Amen." },
+      { title: "Prière de Sainte Thérèse de Lisieux", text: "Mon Dieu, je vous offre toutes les actions que je vais faire aujourd’hui, dans l'intention et pour la gloire du Sacré-Cœur de Jésus... (prière complète) " },
+      { title: "Prière du soir", text: "Seigneur, je te remercie pour les grâces de cette journée et je te confie ma nuit. Je te demande de veiller sur moi, ma famille et mes proches, et de nous accorder un repos paisible. Amen." },
+      { title: "Prière pour la paix", text: "Seigneur, envoie ta paix dans nos cœurs et dans le monde. Fais de nous des artisans de paix, des messagers d'amour et de réconciliation. Amen." },
+      { title: "Prière de confiance", text: "Mon Dieu, je me confie entièrement à toi. Je sais que tu veilles sur moi et que tu guides mes pas. Je dépose tous mes soucis entre tes mains et je me repose en ton amour. Amen." },
+      { title: "Acte de contrition", text: "Mon Dieu, j'ai un très grand regret de t'avoir offensé, parce que tu es infiniment bon, infiniment aimable, et que le péché te déplaît. Je prends la ferme résolution, avec le secours de ta sainte grâce, de ne plus t'offenser et de faire pénitence. Amen." },
+      { title: "Prière du cœur", text: "Seigneur Jésus-Christ, Fils de Dieu, aie pitié de moi, pécheur." },
+      { title: "Prière pour les vocations", text: "Seigneur, envoie de saints ouvriers à ta moisson. Suscite de nouvelles vocations sacerdotales et religieuses pour servir ton peuple. Amen." }
+    ];
+
+    // Base de données des conseils spirituels
+    const adviceData = [
+      "La prière n'est pas réservée à des moments exceptionnels, mais peut s'intégrer à votre routine. Pensez à de courtes prières le matin, pendant les transports, ou avant de vous coucher. Un 'Merci Seigneur' spontané est déjà une prière puissante.",
+      "La foi se vit aussi à travers nos actions. Cherchez de petites occasions de service et de générosité : un sourire à un inconnu, une écoute attentive, une aide inattendue. Chaque petit geste d'amour a un impact immense.",
+      "Dans un monde bruyant, il est essentiel de trouver des moments de silence. Le silence n'est pas un vide, mais un espace pour écouter Dieu. Accordez-vous quelques minutes de calme chaque jour pour vous recentrer et écouter ce que le Seigneur veut vous dire.",
+      "La lecture de la Bible n'est pas une tâche, mais un dialogue avec Dieu. Choisissez un passage, même court, et laissez le temps au Saint-Esprit de vous parler à travers ses mots.",
+      "La persévérance est une vertu spirituelle. Si vous avez du mal à prier, continuez. Le désir de prier est déjà une prière. Le Seigneur voit votre effort et votre cœur.",
+      "Offrez vos souffrances, grandes ou petites, à Dieu. En les unissant à la croix du Christ, elles prennent un sens et deviennent une source de grâce pour le monde.",
+      "L'humilité est la base de toute vie spirituelle. Reconnaissez vos faiblesses, et c'est dans cette humilité que la grâce de Dieu pourra agir avec puissance.",
+      "Le pardon n'est pas une émotion, mais un acte de volonté. Pardonnez à ceux qui vous ont offensé, non pour eux, mais pour libérer votre propre cœur et laisser la paix de Dieu y entrer.",
+      "Soyez attentif à la présence de Dieu dans les petites choses. Un lever de soleil, un chant d'oiseau, la gentillesse d'un ami... Dieu se révèle souvent dans ces moments simples.",
+      "N'ayez pas peur de vos doutes. La foi n'est pas l'absence de doute, mais la capacité de continuer à marcher vers Dieu malgré eux. Parlez-en dans votre prière, honnêtement."
+    ];
+
+    // Données pour le chapelet interactif
+    const rosaryMysteries = {
+      joyeux: {
+        title: "Mystères Joyeux (Lundi & Samedi)",
+        mysteries: [
+          "L'Annonciation",
+          "La Visitation",
+          "La Nativité",
+          "La Présentation de Jésus au Temple",
+          "Le Recouvrement de Jésus au Temple"
+        ]
+      },
+      lumineux: {
+        title: "Mystères Lumineux (Jeudi)",
+        mysteries: [
+          "Le Baptême de Jésus",
+          "Les Noces de Cana",
+          "L'Annonce du Royaume",
+          "La Transfiguration",
+          "L'Institution de l'Eucharistie"
+        ]
+      },
+      douloureux: {
+        title: "Mystères Douloureux (Mardi & Vendredi)",
+        mysteries: [
+          "L'Agonie de Jésus",
+          "La Flagellation",
+          "Le Couronnement d'Épines",
+          "Le Portement de la Croix",
+          "Le Crucifiement et la Mort de Jésus"
+        ]
+      },
+      glorieux: {
+        title: "Mystères Glorieux (Mercredi & Dimanche)",
+        mysteries: [
+          "La Résurrection",
+          "L'Ascension",
+          "La Pentecôte",
+          "L'Assomption de Marie",
+          "Le Couronnement de Marie"
+        ]
+      }
+    };
+
+    let currentMysterySet = 'joyeux';
+    let currentMysteryIndex = 0;
+    let currentDecadeIndex = 0;
+
+    // Fonction pour mettre à jour les classes des boutons de navigation
+    function updateNavButtons(currentPage) {
+      navButtons.forEach(button => {
+        const pageName = button.id.split('-')[1];
+        if (pageName === currentPage) {
+          button.className = "px-5 py-2 mx-1 font-medium text-white bg-indigo-600 rounded-full shadow-lg transform scale-105 transition-all duration-300";
+        } else {
+          button.className = "px-5 py-2 mx-1 font-medium text-white bg-indigo-500 rounded-full shadow-sm transition-all duration-300 transform hover:scale-105 hover:bg-indigo-600";
+        }
+      });
+    }
+
+    // Fonction pour ouvrir la bulle modale avec le contenu de la prière
+    function openPrayerModal(title, text) {
+      modalTitle.innerText = title;
+      modalText.innerText = text;
+      prayerModal.classList.remove('hidden');
+    }
+
+    // Fonction pour fermer la bulle modale
+    function closePrayerModal() {
+      prayerModal.classList.add('hidden');
+    }
+
+    // Fonction pour afficher un conseil spirituel aléatoire
+    function displayRandomAdvice() {
+      const adviceContainer = document.getElementById('random-advice-container');
+      const randomIndex = Math.floor(Math.random() * adviceData.length);
+      const adviceText = adviceData[randomIndex];
+      // Effet de transition pour une apparition plus fluide
+      adviceContainer.innerHTML = `<div class="bg-white rounded-3xl p-8 shadow-xl mt-6 transform scale-95 opacity-0 transition-all duration-500"><p class="text-gray-700 font-medium text-lg leading-relaxed">${adviceText}</p></div>`;
+      setTimeout(() => {
+        const newDiv = adviceContainer.querySelector('div');
+        if (newDiv) {
+          newDiv.style.transform = 'scale(1)';
+          newDiv.style.opacity = '1';
+        }
+      }, 50);
+    }
+
+    // Fonctions pour le chapelet interactif
+    function getRosaryCurrentState() {
+      const mysteryData = rosaryMysteries[currentMysterySet];
+      const mysteryName = mysteryData.mysteries[currentMysteryIndex];
+      const nextMysteryIndex = (currentMysteryIndex + 1) % mysteryData.mysteries.length;
+      const nextMysteryName = mysteryData.mysteries[nextMysteryIndex];
+      const totalMysteries = mysteryData.mysteries.length;
+      const isLastDecade = currentDecadeIndex === 9;
+      const isLastMystery = currentMysteryIndex === totalMysteries - 1;
+      const progress = `${currentMysteryIndex + 1}/${totalMysteries}ème mystère - Dizaine ${currentDecadeIndex + 1}/10`;
+      
+      return {
+        mysterySetTitle: mysteryData.title,
+        mysteryName,
+        isLastDecade,
+        isLastMystery,
+        progress,
+        nextMysteryName
+      };
+    }
+
+    function renderRosaryStep() {
+      const { mysterySetTitle, mysteryName, progress, isLastDecade, isLastMystery, nextMysteryName } = getRosaryCurrentState();
+      
+      let mainText = '';
+      let subText = '';
+      
+      if (currentMysteryIndex === 0 && currentDecadeIndex === 0) {
+        mainText = "Commencez par le signe de la croix et le Credo.";
+        subText = "Puis, sur le premier gros grain, récitez le 'Notre Père'.";
+      } else if (currentDecadeIndex === 0) {
+        mainText = `Annoncez le ${currentMysteryIndex + 1}ème mystère: <span class="font-bold text-indigo-700">${mysteryName}</span>.`;
+        subText = "Puis, récitez un 'Notre Père'.";
+      } else {
+        mainText = `Dizaine ${currentDecadeIndex} - Priez le 'Je vous salue Marie'.`;
+        subText = `En méditant sur le mystère : <span class="font-bold text-indigo-700">${mysteryName}</span>.`;
+      }
+      
+      if (currentDecadeIndex > 0) {
+        mainText = `Priez le 'Je vous salue Marie' (${currentDecadeIndex}/10) en méditant sur le mystère : <span class="font-bold text-indigo-700">${mysteryName}</span>.`;
+        if (isLastDecade) {
+          mainText = "Dernière dizaine - Priez le 'Je vous salue Marie' pour la dixième fois.";
+          subText = `Puis récitez le 'Gloire au Père'.`;
+        }
+      }
+
+      if (isLastDecade) {
+        mainText = `Fin du ${currentMysteryIndex + 1}ème mystère. Récitez le 'Gloire au Père'.`;
+        if (isLastMystery) {
+            mainText = "Vous avez terminé le chapelet. Récitez le 'Salve Regina' et le 'Signe de la Croix'.";
+            subText = "";
+        } else {
+            subText = `Prochain mystère : <span class="font-bold text-indigo-700">${nextMysteryName}</span>`;
+        }
+      }
+
+      document.getElementById('rosary-step-title').innerHTML = mysterySetTitle;
+      document.getElementById('rosary-step-progress').innerHTML = progress;
+      document.getElementById('rosary-step-text').innerHTML = mainText;
+      document.getElementById('rosary-step-subtext').innerHTML = subText;
+      
+      const nextButton = document.getElementById('rosary-next-btn');
+      const prevButton = document.getElementById('rosary-prev-btn');
+      
+      if (isLastMystery && isLastDecade) {
+        nextButton.innerText = "Recommencer";
+      } else {
+        nextButton.innerText = "Suivant";
+      }
+    }
+
+    function resetRosary() {
+      currentMysteryIndex = 0;
+      currentDecadeIndex = 0;
+      renderRosaryStep();
+    }
+
+    function nextRosaryStep() {
+      const { isLastDecade, isLastMystery } = getRosaryCurrentState();
+      if (isLastMystery && isLastDecade) {
+        resetRosary();
+        return;
+      }
+      
+      if (currentDecadeIndex < 9) {
+        currentDecadeIndex++;
+      } else {
+        if (currentMysteryIndex < rosaryMysteries[currentMysterySet].mysteries.length - 1) {
+          currentMysteryIndex++;
+          currentDecadeIndex = 0;
+        } else {
+          // End of rosary
+          currentDecadeIndex++; // To trigger the "end of rosary" state
+        }
+      }
+      renderRosaryStep();
+    }
+
+    function prevRosaryStep() {
+      if (currentDecadeIndex > 0) {
+        currentDecadeIndex--;
+      } else {
+        if (currentMysteryIndex > 0) {
+          currentMysteryIndex--;
+          currentDecadeIndex = 9;
+        }
+      }
+      renderRosaryStep();
+    }
+
+    // Fonction pour générer le contenu de la page d'accueil
+    function renderHomePage() {
+      return `
+        <div class="container mx-auto px-4 py-12 md:py-20">
+          <div class="bg-white rounded-3xl shadow-xl p-8 md:p-16 text-center">
+            <h1 class="text-5xl lg:text-6xl font-extrabold text-indigo-700 mb-6 drop-shadow-md">Bienvenue sur le site de prière</h1>
+            <p class="text-lg text-gray-700 max-w-3xl mx-auto leading-relaxed">
+              Ce site est un lieu de ressourcement, de prière et d'approfondissement de la foi catholique. Que vous soyez un chrétien aguerri ou que vous cherchiez à découvrir la foi, vous trouverez ici des outils pour nourrir votre vie spirituelle.
+            </p>
+          </div>
+        </div>
+      `;
+    }
+
+    // Fonction pour générer le contenu de la page des prières (avec les titres cliquables)
+    function renderPrayersPage() {
+      const prayerList = prayersData.map(prayer => `
+        <div class="cursor-pointer bg-white rounded-xl p-6 mb-4 shadow-sm transform transition-all duration-300 hover:scale-[1.02] hover:shadow-lg" onclick="openPrayerModal('${prayer.title.replace(/'/g, "\\'")}', '${prayer.text.replace(/'/g, "\\'").replace(/\n/g, "\\n")}')">
+          <h3 class="text-xl font-bold text-indigo-700">${prayer.title}</h3>
+        </div>
+      `).join('');
+
+      return `
+        <div class="container mx-auto px-4 py-8">
+          <div class="bg-white rounded-3xl shadow-xl p-8 md:p-12">
+            <h1 class="text-3xl font-bold text-indigo-700 mb-6">Prières Catholiques</h1>
+            <p class="text-gray-700 mb-8">
+              Cliquez sur le titre d'une prière pour afficher son contenu.
+            </p>
+            <div>
+              ${prayerList}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // Fonction pour générer le contenu de la page du chapelet (interactive)
+    function renderRosaryPage() {
+      const mysterySelectOptions = Object.keys(rosaryMysteries).map(key => {
+        const title = rosaryMysteries[key].title.split(' (')[0];
+        return `<option value="${key}">${title}</option>`;
+      }).join('');
+      
+      const content = `
+        <div class="container mx-auto px-4 py-8">
+          <div class="bg-white rounded-3xl shadow-xl p-8 md:p-12">
+            <h1 class="text-3xl font-bold text-indigo-700 mb-6">Prier le Chapelet</h1>
+            <p class="text-gray-700 mb-8">
+              Priez le chapelet pas à pas en suivant les étapes.
+            </p>
+            
+            <div class="space-y-4">
+              <label for="mystery-select" class="block text-gray-700 font-semibold">Choix des mystères :</label>
+              <select id="mystery-select" class="w-full md:w-1/2 p-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" onchange="changeMysterySet(this.value)">
+                ${mysterySelectOptions}
+              </select>
+            </div>
+
+            <div class="bg-indigo-50 rounded-xl p-6 shadow-sm mt-8 text-center">
+              <h2 id="rosary-step-title" class="text-2xl font-bold text-indigo-800 mb-2"></h2>
+              <p id="rosary-step-progress" class="text-indigo-600 font-semibold mb-4"></p>
+              <div class="bg-white rounded-xl p-6 shadow-lg transform transition-all duration-300 hover:scale-[1.01]">
+                <p id="rosary-step-text" class="text-gray-800 text-lg mb-2"></p>
+                <p id="rosary-step-subtext" class="text-gray-600 text-md italic"></p>
+              </div>
+            </div>
+            
+            <div class="flex justify-center space-x-4 mt-8">
+              <button id="rosary-prev-btn" class="px-6 py-3 bg-gray-300 text-gray-800 font-bold rounded-full shadow-lg transition-all duration-300 hover:scale-105" onclick="prevRosaryStep()">Précédent</button>
+              <button id="rosary-next-btn" class="px-6 py-3 bg-amber-400 text-indigo-900 font-bold rounded-full shadow-lg transition-all duration-300 hover:scale-105 hover:bg-amber-300" onclick="nextRosaryStep()">Suivant</button>
+            </div>
+            
+          </div>
+        </div>
+      `;
+
+      mainContent.innerHTML = content;
+      // Initialiser le premier pas une fois le contenu chargé
+      resetRosary();
+    }
+    
+    function changeMysterySet(newSet) {
+      currentMysterySet = newSet;
+      resetRosary();
+    }
+
+    // Fonction pour générer le contenu de la page des conseils spirituels
+    function renderSpiritualAdvicePage() {
+      return `
+        <div class="container mx-auto px-4 py-8">
+          <div class="bg-white rounded-3xl shadow-xl p-8 md:p-12">
+            <h1 class="text-3xl font-bold text-indigo-700 mb-6">Conseils Spirituels</h1>
+            <p class="text-gray-700 mb-8">
+              Trouvez ici des réflexions et des conseils pour vous aider à vivre votre foi au quotidien.
+            </p>
+            <div class="space-y-6">
+              <div class="bg-indigo-50 rounded-xl p-6 shadow-sm text-center">
+                <p class="text-indigo-800 text-lg font-semibold">
+                  Cliquez sur le bouton pour recevoir un conseil spirituel aléatoire.
+                </p>
+                <div class="mt-4">
+                  <button onclick="displayRandomAdvice()" class="px-8 py-4 bg-amber-400 text-indigo-900 font-bold rounded-full shadow-lg transition-all duration-300 transform hover:scale-105 hover:bg-amber-300">
+                    Besoin d'un conseil aléatoire ?
+                  </button>
+                </div>
+              </div>
+              <div id="random-advice-container">
+                <!-- Le conseil aléatoire sera affiché ici -->
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // Fonction pour générer le contenu de la page des lectures de la messe
+    function renderDailyMassPage() {
+      return `
+        <div class="container mx-auto px-4 py-8">
+          <div class="bg-white rounded-3xl shadow-xl p-8 md:p-12">
+            <h1 class="text-3xl font-bold text-indigo-700 mb-6">Textes de la Messe du Jour</h1>
+            <p class="text-gray-700 mb-8">
+              Ces textes sont des exemples de lectures bibliques. Pour les lectures du jour, veuillez consulter un site officiel comme AELF.
+            </p>
+            <div class="space-y-6">
+              <div class="bg-gray-50 rounded-xl p-6 shadow-sm">
+                <h2 class="text-xl font-bold text-indigo-700 mb-2">Première Lecture (Isaïe 43, 1-7)</h2>
+                <p class="text-gray-700 leading-relaxed">
+                  Ainsi parle le Seigneur, ton créateur, <br/>
+                  celui qui t’a formé, Jacob, <br/>
+                  celui qui t’a fait, Israël : <br/>
+                  Ne crains pas, car je t’ai racheté, <br/>
+                  je t’ai appelé par ton nom : tu es à moi.
+                </p>
+              </div>
+              <div class="bg-gray-50 rounded-xl p-6 shadow-sm">
+                <h2 class="text-xl font-bold text-indigo-700 mb-2">Psaume (Psaume 26)</h2>
+                <p class="text-gray-700 leading-relaxed">
+                  Le Seigneur est ma lumière et mon salut ; <br/>
+                  de qui aurais-je crainte ? <br/>
+                  Le Seigneur est le rempart de ma vie ; <br/>
+                  devant qui tremblerais-je ?
+                </p>
+              </div>
+              <div class="bg-gray-50 rounded-xl p-6 shadow-sm">
+                <h2 class="text-xl font-bold text-indigo-700 mb-2">Évangile (Jean 15, 9-17)</h2>
+                <p class="text-gray-700 leading-relaxed">
+                  Comme le Père m’a aimé, <br/>
+                  moi aussi je vous ai aimés. <br/>
+                  Demeurez dans mon amour. <br/>
+                  Si vous gardez mes commandements, vous demeurerez dans mon amour, <br/>
+                  comme j’ai gardé les commandements de mon Père et je demeure dans son amour.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // Fonction pour générer le contenu de la page de la liturgie des heures
+    function renderLiturgyOfTheHoursPage() {
+      return `
+        <div class="container mx-auto px-4 py-8">
+          <div class="bg-white rounded-3xl shadow-xl p-8 md:p-12">
+            <h1 class="text-3xl font-bold text-indigo-700 mb-6">Liturgie des Heures</h1>
+            <p class="text-gray-700 mb-8">
+              La Liturgie des Heures, ou Office divin, est la prière officielle de l'Église. Elle permet de sanctifier le temps en priant tout au long de la journée.
+            </p>
+            <div class="space-y-6">
+              <div class="bg-gray-50 rounded-xl p-6 shadow-sm">
+                <h2 class="text-xl font-bold text-indigo-700 mb-2">Laudes (Prière du matin)</h2>
+                <p class="text-gray-700 leading-relaxed">
+                  Les Laudes marquent le lever du jour et la louange du Seigneur pour le nouveau jour qui commence. Elles sont un office de louange et de célébration de la Résurrection du Christ.
+                </p>
+              </div>
+              <div class="bg-gray-50 rounded-xl p-6 shadow-sm">
+                <h2 class="text-xl font-bold text-indigo-700 mb-2">Vêpres (Prière du soir)</h2>
+                <p class="text-gray-700 leading-relaxed">
+                  Les Vêpres sont la prière du soir. Elles sont une action de grâce pour la journée écoulée et une méditation sur la Passion du Christ et l'attente de son retour.
+                </p>
+              </div>
+              <div class="bg-gray-50 rounded-xl p-6 shadow-sm">
+                <h2 class="text-xl font-bold text-indigo-700 mb-2">Complies (Prière de la nuit)</h2>
+                <p class="text-gray-700 leading-relaxed">
+                  Les Complies sont la prière qui précède le sommeil. Elles demandent la protection divine pour la nuit et la paix pour l'âme.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // Fonction principale pour afficher le contenu de la page demandée
+    function renderPage(pageName) {
+      updateNavButtons(pageName);
+      switch (pageName) {
+        case 'home':
+          mainContent.innerHTML = renderHomePage();
+          break;
+        case 'prayers':
+          mainContent.innerHTML = renderPrayersPage();
+          break;
+        case 'rosary':
+          renderRosaryPage(); // Appel spécifique pour la page du chapelet
+          break;
+        case 'advice':
+          mainContent.innerHTML = renderSpiritualAdvicePage();
+          break;
+        case 'mass':
+          mainContent.innerHTML = renderDailyMassPage();
+          break;
+        case 'liturgy':
+          mainContent.innerHTML = renderLiturgyOfTheHoursPage();
+          break;
+        default:
+          mainContent.innerHTML = renderHomePage();
+          break;
+      }
+    }
+
+    // Afficher la page d'accueil au chargement initial
+    window.onload = () => {
+      renderPage('home');
+    };
+  </script>
+</body>
+</html>
